@@ -226,6 +226,9 @@ create_port(Jalv* jalv, uint32_t port_index, float default_value)
   port->index     = port_index;
   port->control   = 0.0f;
   port->flow      = FLOW_UNKNOWN;
+  port->control_index = -1;
+  port->mon_value = 0.0f;
+  port->mon_valid = false;
 
   const bool optional = lilv_port_has_property(
     jalv->plugin, port->lilv_port, jalv->nodes.lv2_connectionOptional);
@@ -261,6 +264,7 @@ create_port(Jalv* jalv, uint32_t port_index, float default_value)
                                    jalv->sample_rate,
                                    &jalv->nodes,
                                    &jalv->forge));
+      port->control_index = (int32_t)(jalv->controls.n_controls - 1);
     }
   } else if (lilv_port_is_a(
                jalv->plugin, port->lilv_port, jalv->nodes.lv2_AudioPort)) {
@@ -807,7 +811,10 @@ jalv_run(Jalv* jalv, uint32_t nframes)
   jalv->event_delta_t += nframes;
   bool     send_ui_updates = false;
   uint32_t update_frames   = (uint32_t)(jalv->sample_rate / jalv->ui_update_hz);
-  if (jalv->has_ui && (jalv->event_delta_t > update_frames)) {
+  // Output control values also go to the plugin => UI ring when they are to be printed (-p): without a UI
+  // (the console frontend without -s) they were not sent, so -p printed nothing
+  if ((jalv->has_ui || jalv->opts.print_controls) &&
+      (jalv->event_delta_t > update_frames)) {
   //if (jalv->event_delta_t > update_frames) {
     send_ui_updates     = true;
     jalv->event_delta_t = 0;
@@ -849,6 +856,11 @@ jalv_update(Jalv* jalv)
 
 	// Send event to UI
     jalv_ui_port_event(jalv, ev.index, ev.size, ev.protocol, buf);
+
+    // Print output control changes (-p), as "monitors" prints them
+    if (ev.protocol == 0 && jalv->opts.print_controls) {
+      jalv_print_monitor(jalv, ev.index, *(const float*)buf);
+    }
 
 	// Update control fval
 	/*

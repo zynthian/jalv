@@ -87,6 +87,28 @@ jalv_print_controls(Jalv* const jalv, bool writable, bool readable)
 }
 
 void
+jalv_print_monitor(Jalv* const jalv, uint32_t port_index, float value)
+{
+  if (port_index >= jalv->num_ports) {
+    return;
+  }
+  struct Port* const port = &jalv->ports[port_index];
+  if (port->type != TYPE_CONTROL || port->flow != FLOW_OUTPUT ||
+      port->control_index < 0) {
+    return;
+  }
+  if (port->mon_valid && port->mon_value == value) {
+    return;
+  }
+  port->mon_value = value;
+  port->mon_valid = true;
+  ControlID* const control = jalv->controls.controls[port->control_index];
+  fprintf(stdout, "%s %d#%s=%f\n", MON_PREFIX, control->control_index,
+          lilv_node_as_string(control->symbol), value);
+  fflush(stdout);
+}
+
+void
 jalv_print_ports(Jalv* const jalv, bool writable, bool readable)
 {
   for (size_t i = 0; i < jalv->controls.n_controls; ++i) {

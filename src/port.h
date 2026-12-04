@@ -31,6 +31,9 @@ struct Port {
   float           control;   ///< For control ports, otherwise 0.0f
   float           defval;    ///< For control ports, otherwise 0.0f
   bool            is_set;    ///< For control ports: is value set?
+  int32_t         control_index; ///< Its control in jalv->controls, or -1 (none: not a control, or notOnGUI)
+  float           mon_value; ///< For output control ports: the value last printed (-p)
+  bool            mon_valid; ///< For output control ports: mon_value has been printed
 };
 
 JALV_END_DECLS

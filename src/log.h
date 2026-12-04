@@ -56,6 +56,10 @@ jalv_print_control_path(Jalv* const jalv, const ControlID* control, const char* 
 void
 jalv_print_controls(Jalv* const jalv, bool writable, bool readable);
 
+/// Print an output control port's value as "monitors" does, if it changed since the last one printed
+void
+jalv_print_monitor(Jalv* const jalv, uint32_t port_index, float value);
+
 void
 jalv_print_ports(Jalv* const jalv, bool writable, bool readable);
 
